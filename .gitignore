@@ -1,0 +1,21 @@
+# Exported backups contain personal notes, so they never belong in the repo
+*backup*.json
+
+# Secrets and local config
+.env
+.env.*
+secrets.json
+*.pem
+*.key
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/
+
+# Test leftovers
+node_modules/
+__pycache__/
+*.db

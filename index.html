@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>CmdVault</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="A searchable command library with built-in practice, for PowerShell, Linux, KQL, Python and SQL.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="src/styles.css">
+</head><body>
+<header><div class="wrap">
+  <div class="top"><h1>CmdVault</h1>
+    <button id="prac" class="solid">Practise</button>
+    <button id="add">Add command</button>
+    <button id="theme">Dark</button>
+    <div class="menu"><button id="moreBtn" aria-expanded="false" aria-controls="more">Export</button>
+      <div id="more" hidden>
+        <button data-x="md">Markdown for GitHub (no notes)</button>
+        <button data-x="json">Full backup (includes notes)</button>
+        <button data-x="import">Restore from a backup</button>
+        <input type="file" id="file" accept=".json,application/json" hidden></div></div>
+  </div>
+  <label class="prompt"><span aria-hidden="true">PS&gt;</span><input id="q" type="search" autocomplete="off" spellcheck="false" aria-label="Search commands" placeholder="Try wifi, or who failed to log in"></label>
+  <p id="status" role="status">Loading your saved items…</p>
+  <nav id="langs" aria-label="Language"></nav>
+</div></header>
+<div class="wrap cols">
+  <nav id="cats" aria-label="Categories"></nav>
+  <main>
+    <div class="filters">
+      <select id="lv" aria-label="Level"><option value="">Any level</option><option value="1">Beginner</option><option value="2">Intermediate</option><option value="3">Advanced</option></select>
+      <select id="safe" aria-label="Safety"><option value="">Any safety</option><option value="read">Read-only</option><option value="change">Makes changes</option><option value="risky">Risky</option></select>
+      <button id="work" aria-pressed="false" title="Read-only commands that do not need admin">Work-safe only</button>
+      <button id="clear" hidden>Clear</button>
+    </div>
+    <p id="count" aria-live="polite"></p>
+    <div id="list"></div>
+  </main>
+</div>
+<dialog id="dlg" aria-labelledby="fh"><form id="form">
+  <h2 id="fh">Add command</h2>
+  <label>What it does, in plain words<input id="f_t" required maxlength="140"></label>
+  <label>Command or script<textarea id="f_cmd" rows="5" required spellcheck="false"></textarea>
+    <small>Write <code>{{Days=7}}</code> to make a fill-in box called Days that starts at 7. Use placeholders, never real passwords or work computer names.</small></label>
+  <div class="two">
+    <label>Language<select id="f_lang"><option>PowerShell</option><option>KQL</option><option>SQL</option><option>Python</option><option>Linux</option><option>Other</option></select></label>
+    <label>Category<select id="f_c"></select></label>
+    <label>Safety<select id="f_s"><option value="read">Read-only</option><option value="change">Makes changes</option><option value="risky">Risky</option></select></label>
+    <label>Level<select id="f_lv"><option value="1">Beginner</option><option value="2">Intermediate</option><option value="3">Advanced</option></select></label>
+  </div>
+  <label class="chk"><input type="checkbox" id="f_adm">Needs admin</label>
+  <label>Description<textarea id="f_d" rows="2"></textarea></label>
+  <label>Breakdown<textarea id="f_b" rows="4" spellcheck="false"></textarea><small>One part per line, as: part :: what it does</small></label>
+  <label>What to look for<textarea id="f_look" rows="2"></textarea></label>
+  <label>Watch out for<textarea id="f_n" rows="2"></textarea></label>
+  <label>Extra search words<input id="f_k"></label>
+  <label>Tags<input id="f_tags"><small>Separate with commas</small></label>
+  <p class="err" id="ferr" role="alert"></p>
+  <div class="row"><button class="main-btn" id="fsave">Save</button><button type="button" id="fcancel">Cancel</button></div>
+</form></dialog>
+<script src="src/commands/powershell.js"></script>
+<script src="src/commands/linux.js"></script>
+<script src="src/commands/kql.js"></script>
+<script src="src/commands/python.js"></script>
+<script src="src/commands/sql.js"></script>
+<script src="src/storage.js"></script>
+<script src="src/practice.js"></script>
+<script src="src/app.js"></script>
+</body></html>
