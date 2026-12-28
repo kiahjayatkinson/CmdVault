@@ -42,6 +42,13 @@ whether it needs admin. Study tags link it to MITRE ATT&CK and Security+ topics.
 
 ![A failed login query with each part explained](docs/screenshots/explain.png)
 
+### Shows what you can swap
+
+Changing one word or option often turns a command into a different tool. Each PowerShell
+command lists the most useful swaps and when you'd use them.
+
+![Swapping the topic in Get-Command to find commands for processes](docs/screenshots/variations.png)
+
 ### Builds long commands one step at a time
 
 Long lines are short pieces joined by pipes. This view adds one piece at a time, so you

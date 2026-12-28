@@ -7,8 +7,8 @@ import vm from 'node:vm';
 
 const root = new URL('../', import.meta.url), read = p => readFileSync(new URL(p, root), 'utf8');
 const box = vm.createContext({}); box.window = box;
-for (const f of ['powershell', 'linux', 'kql', 'python', 'sql']) vm.runInContext(read(`src/commands/${f}.js`), box);
-const {LIB, CATS, JOBS} = box, ids = new Set(LIB.map(e => e.id)), cats = new Set(CATS.map(c => c[0]));
+for (const f of ['powershell', 'powershell-variations', 'linux', 'kql', 'python', 'sql']) vm.runInContext(read(`src/commands/${f}.js`), box);
+const {LIB, CATS, JOBS, VARY} = box, ids = new Set(LIB.map(e => e.id)), cats = new Set(CATS.map(c => c[0]));
 const SLOT = /\{\{([^{}=]+)(?:=([^{}]*))?\}\}/g;
 
 test('every command is complete and has a unique id', () => {
@@ -37,6 +37,30 @@ test('every fill-in name used in an explanation exists in its command', () => {
 test('commands that change things are not labelled read-only', () => {
   const changes = /\b(Remove|Stop|Restart|Disable|Clear|Set|New)-[A-Z]|\bchmod\b|\bsystemctl restart\b|^kill |\b(INSERT|UPDATE|DELETE|DROP) /;
   for (const e of LIB) if (changes.test(e.cmd)) assert.notEqual(e.s, 'read', e.id);
+});
+
+test('variations apply cleanly and stay as safe as the original', () => {
+  const byId = new Map(LIB.map(e => [e.id, e])), writes = /\b(Remove|Stop|Restart|Start|Disable|Enable|Clear|Set|New|Move|Copy|Export|Update|Add)-[A-Z]/;
+  for (const [id, list] of Object.entries(VARY)) {
+    const e = byId.get(id);
+    assert.ok(e, id);
+    assert.ok(list.length >= 2 && list.length <= 5, `${id} has ${list.length}`);
+    const seen = new Set([e.cmd]);
+    for (const [name, why, ...how] of list) {
+      const at = `${id}: ${name}`;
+      assert.ok(name && /[.]$/.test(why), at);
+      if (typeof how[0] === 'string') { assert.ok(ids.has(how[0]) && how[0] !== id, at); continue; }
+      let cmd = e.cmd;
+      if (Array.isArray(how[0])) for (const [from, to] of how) { assert.ok(cmd.includes(from), at); cmd = cmd.split(from).join(to); }
+      else for (const [label, value] of Object.entries(how[0])) {
+        assert.ok(cmd.includes(`{{${label}=`), at);
+        cmd = cmd.replace(new RegExp(`\\{\\{${label}=[^{}]*\\}\\}`), () => `{{${label}=${value}}}`);
+      }
+      assert.ok(!seen.has(cmd), `${at} changes nothing or repeats another`);
+      seen.add(cmd);
+      if (e.s === 'read') assert.doesNotMatch(cmd, writes, at);
+    }
+  }
 });
 
 test('no keys, tokens, email addresses or real-looking hosts in any file', () => {

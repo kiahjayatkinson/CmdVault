@@ -138,3 +138,10 @@ dialog::backdrop{background:#0009}
 #f_cmd,#f_b{font-family:var(--mono);font-size:15px}
 .gap-top{margin-top:8px}.more{margin-top:22px}
 .yours{font-weight:600;color:var(--link)}
+.vary{list-style:none;margin:0;padding:0}
+.vary li{display:flex;gap:14px;align-items:center;justify-content:space-between;padding-block:8px;border-top:1px solid var(--line)}
+.vary li div{display:grid;gap:2px}
+.vary code{color:var(--link);font-size:15px;overflow-wrap:anywhere}
+.vary button{flex:none;width:96px;padding:0}
+.vary button[aria-pressed=true]{background:var(--ps);color:#fff;border-color:#3a6ab0}
+.note.row{justify-content:space-between}.note.row span{flex:1 1 260px}

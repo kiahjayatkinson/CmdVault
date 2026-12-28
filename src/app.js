@@ -8,7 +8,7 @@ const catName = Object.fromEntries(CATS);
 const builtIn = new Map(LIB.map(e => [e.id, e]));
 
 // ---------- state
-const fresh = {q: '', cat: '', lang: 'PowerShell', lv: '', safe: '', work: false, open: '', tab: 'explain', vals: {}, notes: {}, prac: null};
+const fresh = {q: '', cat: '', lang: 'PowerShell', lv: '', safe: '', work: false, open: '', tab: 'explain', vals: {}, alt: {}, notes: {}, prac: null};
 let st = {...fresh, v: 2};         // cat: '' is home, 'all' is every command
 let entries = new Map();          // saved by the user: new commands, or edits of starter ones
 let marks = new Map();            // id -> {fav, note, used}
@@ -51,8 +51,22 @@ function slots(cmd) {
 }
 const isNum = d => /^\d+$/.test(d);
 const bad = (def, v) => isNum(def) && !/^\d+$/.test(v);
+// Variations: the chosen one is kept in st.alt, by command id
+const VARIED = window.VARY || {};
+const applyTo = (cmd, swaps) => swaps.reduce((c, [from, to]) => c.split(from).join(to), cmd);
+function variations(e) {
+  return (VARIED[e.id] || []).map(([name, why, ...how], i) => {
+    const h = how[0];
+    if (typeof h === 'string') return get(h) && {i, name, why, go: h};
+    if (Array.isArray(h)) return how.every(([from]) => e.cmd.includes(from)) && {i, name, why, cmd: applyTo(e.cmd, how)};
+    const has = slots(e.cmd);
+    return Object.keys(h).every(k => has.has(k)) && {i, name, why, set: h};
+  }).filter(Boolean);           // an edited command may no longer have the part to swap
+}
+const chosen = e => e.id && e.id in st.alt ? variations(e).find(v => v.i === st.alt[e.id]) : null;
+const template = e => chosen(e)?.cmd || e.cmd;
 function fill(e, text, quote) {
-  const defs = slots(e.cmd), mine = st.vals[e.id] || {};
+  const defs = new Map([...slots(e.cmd), ...slots(template(e))]), mine = st.vals[e.id] || {};
   return text.replace(SLOT, (m, name, d, at) => {
     const def = defs.get(name) ?? d ?? '';
     let v = mine[name];
@@ -67,7 +81,7 @@ function fill(e, text, quote) {
     return v;
   });
 }
-const command = e => fill(e, e.cmd, true);
+const command = e => fill(e, template(e), true);
 
 // Groups: comment, string, variable or number, option, command, symbol
 const PAINT = {
@@ -138,7 +152,7 @@ function norm(q) { return q.toLowerCase().replace(/\bwi[\s-]fi\b/g, 'wifi').repl
 const indexCache = new WeakMap();
 function idx(e) {
   let x = indexCache.get(e);
-  if (!x) indexCache.set(e, x = [[toks(norm(e.t)), 8], [toks(norm(e.k || '')), 6], [toks(e.cmd.replace(SLOT, ' ')), 4], [toks((e.tags || []).map(t => t + ' ' + (STUDY[t] || '')).join(' ')), 5], [toks(e.id), 3], [toks(norm([e.d, e.look].join(' '))), 1.5]]);
+  if (!x) indexCache.set(e, x = [[toks(norm(e.t)), 8], [toks(norm(e.k || '')), 6], [toks(e.cmd.replace(SLOT, ' ')), 4], [toks((e.tags || []).map(t => t + ' ' + (STUDY[t] || '')).join(' ')), 5], [toks(e.id), 3], [toks(norm([e.d, e.look].join(' '))), 1.5], [toks(norm((VARIED[e.id] || []).map(v => v[0] + ' ' + v[1]).join(' '))), 1]]);
   return x;
 }
 function near(a, b) { // one letter wrong, missing, extra or swapped
@@ -200,10 +214,10 @@ function card(e, open) {
   const m = mark(e.id), key = esc(e.id);
   let body = '';
   if (open) {
-    const defs = [...slots(e.cmd)], mine = st.vals[e.id] || {}, tw = twins(e.id), sp = steps(e);
+    const defs = [...slots(template(e))], mine = st.vals[e.id] || {}, tw = twins(e.id), sp = steps(e), vs = variations(e), on = chosen(e);
     const note = st.notes[e.id] ?? m.note ?? '';
     const rel = (e.rel || []).map(get).filter(Boolean);
-    const tabs = [['explain', 'Explain'], sp.length > 1 && ['steps', 'Step by step'], tw.length && ['langs', 'Other languages'], ['notes', note ? 'Notes (1)' : 'Notes']].filter(Boolean);
+    const tabs = [['explain', 'Explain'], vs.length && ['vary', 'Variations'], sp.length > 1 && ['steps', 'Step by step'], tw.length && ['langs', 'Other languages'], ['notes', note ? 'Notes (1)' : 'Notes']].filter(Boolean);
     const tab = tabs.some(t => t[0] === st.tab) ? st.tab : 'explain';
     const pane = {
       explain: () => `${e.b?.length ? `<dl class="parts">${e.b.map(([p, w]) => `<div><dt data-tpl="${esc(p)}">${esc(fill(e, p))}</dt><dd data-tpl="${esc(w)}">${esc(fill(e, w))}</dd></div>`).join('')}</dl>` : ''}
@@ -211,13 +225,16 @@ function card(e, open) {
         ${e.n ? `<div class="note"><h4>Watch out</h4><p>${esc(e.n)}</p></div>` : ''}
         ${rel.length ? `<div><h4>Related</h4><div class="row">${rel.map(x => `<button data-go="${esc(x.id)}">${esc(x.t)}</button>`).join('')}</div></div>` : ''}
         ${e.tags?.length ? `<p class="study">For study: ${e.tags.map(t => esc(t + (STUDY[t] ? ' ' + STUDY[t] : ''))).join(' · ')}</p>` : ''}`,
+      vary: () => `<p>Swap one part to use the same command for a different job.</p><ul class="vary">
+        <li><div><b>Original</b><span>${esc(e.t)}.</span></div><button id="alt-o" data-a="vary" data-i="" aria-pressed="${!on}">${on ? 'Use this' : 'Showing'}</button></li>
+        ${vs.map(v => `<li><div><code>${esc(v.name)}</code><span>${esc(v.why)}</span></div>${v.go ? `<button data-go="${esc(v.go)}" aria-label="Open: ${esc(get(v.go).t)}">Open</button>` : `<button id="alt-${v.i}" data-a="vary" data-i="${v.i}" aria-pressed="${on === v || on?.i === v.i}" aria-label="Use ${esc(v.name)}">${on?.i === v.i ? 'Showing' : 'Use this'}</button>`}</li>`).join('')}</ul>`,
       steps: () => `<p>Run each step before adding the next, so you can see what every part does.</p><ol class="steps">${sp.map((x, i) => `<li><p><b>Step ${i + 1}.</b> ${esc(x.why)}</p><div class="cmd"><pre><code><span class="old">${esc(x.old)}</span>${paintText(x.now, langOf(e))}</code></pre><button data-a="cstep" data-i="${i}" aria-label="Copy step ${i + 1}">Copy</button></div></li>`).join('')}</ol>`,
       langs: () => `<p>The same kind of job in other languages.</p>${tw.map(x => `<div class="alt"><h4>${esc(langOf(x))}</h4><div class="cmd"><pre><code>${paint(x)}</code></pre><button data-a="calt" data-i="${esc(x.id)}" aria-label="Copy the ${esc(langOf(x))} version">Copy</button></div><div class="row gap-top"><button data-go="${esc(x.id)}">Open: ${esc(x.t)}</button></div></div>`).join('')}`,
       notes: () => `<div><label for="note-${key}">What happened when you ran it?</label><textarea id="note-${key}" data-note rows="4">${esc(note)}</textarea>
         <div class="row gap-top"><button class="main-btn" data-a="note">Save note</button><span class="say" role="status"></span></div></div>
         <div class="row"><button data-a="edit">Edit command</button>${entries.has(e.id) ? `<button data-a="del">${builtIn.has(e.id) ? 'Undo my edits' : 'Delete'}</button>` : ''}</div>`
     }[tab]();
-    body = `<div class="body">${e.d ? `<p>${esc(e.d)}</p>` : ''}
+    body = `<div class="body">${e.d ? `<p>${esc(e.d)}</p>` : ''}${on ? `<div class="note row"><span><b>Variation: ${esc(on.name)}.</b> ${esc(on.why)}${on.cmd ? ' The Explain tab describes the original.' : ''}</span><button data-a="vary" data-i="">Back to original</button></div>` : ''}
     ${defs.length ? `<div><h4>Change this</h4><div class="vals">${defs.map(([n, d], i) => `<label>${esc(n)}<input id="v-${key}-${i}" data-slot="${esc(n)}" value="${esc(mine[n] ?? d)}" spellcheck="false" autocomplete="off"${isNum(d) ? ' inputmode="numeric"' : ''}><span class="err" ${bad(d, mine[n] ?? d) ? '' : 'hidden'}>Whole numbers only. Using ${esc(d)}.</span></label>`).join('')}</div></div>` : ''}
     <div class="tabs">${tabs.map(([i, t]) => `<button id="tab-${i}" data-tab="${i}" aria-pressed="${tab === i}">${t}</button>`).join('')}</div>
     <div class="pane">${pane}</div></div>`;
@@ -348,6 +365,12 @@ $('list').addEventListener('click', async ev => {
   const a = b.dataset.a;
   if (a === 'open') openCard(st.open === id ? '' : id);
   if (a === 'copy') { await copy(command(e), b); if (canSave()) setMark(id, {used: Date.now()}); }
+  if (a === 'vary') {
+    const v = b.dataset.i === '' ? null : variations(e).find(x => x.i === +b.dataset.i);
+    delete st.vals[id]; delete st.alt[id];
+    if (v) { st.alt[id] = v.i; if (v.set) st.vals[id] = {...v.set}; }
+    draw();
+  }
   if (a === 'cstep') copy(steps(e)[b.dataset.i].cmd, b);
   if (a === 'calt') copy(command(get(b.dataset.i)), b);
   if (a === 'fav') { const p = setMark(id, {fav: !mark(id).fav}); draw(); await p; }
@@ -372,7 +395,7 @@ $('list').addEventListener('input', ev => {
   if ('note' in t.dataset) { st.notes[e.id] = t.value; return; }
   if (t.dataset.slot) {
     (st.vals[e.id] ||= {})[t.dataset.slot] = t.value;
-    t.nextElementSibling.hidden = !bad(slots(e.cmd).get(t.dataset.slot), t.value);
+    t.nextElementSibling.hidden = !bad(slots(template(e)).get(t.dataset.slot), t.value);
     el.querySelector('.cmd code').innerHTML = paint(e);
     if (st.tab === 'steps') draw();
     el.querySelectorAll('[data-tpl]').forEach(x => { x.textContent = fill(e, x.dataset.tpl); });
@@ -426,7 +449,7 @@ $('form').addEventListener('submit', async ev => {
     tags: v.tags.split(',').map(t => t.trim()).filter(Boolean), rel: get(old)?.rel || []});
   if (!e) { $('ferr').textContent = 'Add a title and a command first.'; return; }
   $('fsave').disabled = true;
-  try { await saveEntry(e); $('dlg').close(); delete st.vals[id]; goTo(id); }
+  try { await saveEntry(e); $('dlg').close(); delete st.vals[id]; delete st.alt[id]; goTo(id); }
   catch (x) { $('ferr').textContent = x.message === OFF ? OFF : 'That didn\'t save. Your text is still here, so try again.'; }
   $('fsave').disabled = false;
 });
@@ -448,6 +471,8 @@ function markdown() {
       const lit = s => s.replace(SLOT, (m, n) => slots(e.cmd).get(n) || n);
       out += `\n#### ${e.t}\n\n${e.d ? e.d + '\n\n' : ''}\`\`\`${fence[l]}\n${plain(e)}\n\`\`\`\n\n${[SAFE[e.s], e.adm && 'needs admin', LV[e.lv], ...(e.tags || [])].filter(Boolean).join(' · ')}\n`;
       if (e.b?.length) out += `\n| Part | What it does |\n|---|---|\n${e.b.map(([p, w]) => `| ${tick(lit(p))} | ${md(lit(w)).replace(/</g, '&lt;')} |`).join('\n')}\n`;
+      const vs = variations(e).filter(v => !v.go);
+      if (vs.length) out += `\n**Variations:**\n\n${vs.map(v => `- ${tick(v.name)}: ${v.why}`).join('\n')}\n`;
       if (e.look) out += `\n**Look for:** ${e.look}\n`;
       if (e.n) out += `\n**Watch out:** ${e.n}\n`;
     }
