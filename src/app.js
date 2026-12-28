@@ -240,9 +240,9 @@ function card(e, open) {
     <div class="pane">${pane}</div></div>`;
   }
   return `<article class="card${open ? ' open' : ''}" data-id="${key}">
-    <div class="head"><h3><button id="t-${key}" data-a="open" aria-expanded="${open}">${esc(e.t)}</button></h3>
+    <div class="cap"><div class="head"><svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 1.5L8.500 6 4 10.500"/></svg><h3><button id="t-${key}" data-a="open" aria-expanded="${open}">${esc(e.t)}</button></h3>
       <button class="star" id="s-${key}" data-a="fav" aria-pressed="${!!m.fav}" aria-label="Favourite: ${esc(e.t)}">${star}</button></div>
-    <div class="meta"><span class="${esc(e.s)}">${SAFE[e.s]}</span>${e.adm ? '<span>Needs admin</span>' : ''}${entries.has(e.id) ? `<span class="yours">${builtIn.has(e.id) ? 'Edited from the original' : 'Added by you'}</span>` : ''}<span>${LV[e.lv]}</span>${st.lang === 'all' || langOf(e) !== st.lang ? `<span>${esc(langOf(e))}</span>` : ''}${st.q ? `<span>${esc(catName[e.c])}</span>` : ''}</div>
+    <div class="meta"><span class="${esc(e.s)}">${SAFE[e.s]}</span>${e.adm ? '<span>Needs admin</span>' : ''}${entries.has(e.id) ? `<span class="yours">${builtIn.has(e.id) ? 'Edited from the original' : 'Added by you'}</span>` : ''}<span>${LV[e.lv]}</span>${st.lang === 'all' || langOf(e) !== st.lang ? `<span>${esc(langOf(e))}</span>` : ''}${st.q ? `<span>${esc(catName[e.c])}</span>` : ''}</div></div>
     <div class="cmd"><pre tabindex="0" aria-label="Command"><code>${paint(e)}</code></pre><button id="c-${key}" data-a="copy" aria-label="Copy: ${esc(e.t)}">Copy</button></div>
     ${body}</article>`;
 }
@@ -340,11 +340,14 @@ async function copy(text, btn) {
   setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
 }
 function openCard(id, scroll) {
+  const at = i => document.querySelector(`[data-id="${CSS.escape(i)}"]`), was = id ? at(id)?.getBoundingClientRect().top : undefined;
   if (st.open !== id) st.tab = 'explain';
   st.open = id;
   try { history.replaceState(null, '', id ? '#' + id : location.pathname + location.search); } catch {}
   draw();
-  if (scroll) document.querySelector(`[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({block: 'start'});
+  if (scroll) at(id)?.scrollIntoView({block: 'start'});
+  // Closing the one above moves everything up, so keep the clicked command where it was
+  else if (id && was !== undefined) scrollBy({top: at(id).getBoundingClientRect().top - was, behavior: 'instant'});
 }
 function reset() { Object.assign(st, {q: '', lv: '', safe: '', work: false, prac: null}); syncControls(); }
 function syncControls() { $('q').value = st.q; for (const i of ['lv', 'safe']) $(i).value = st[i]; }
