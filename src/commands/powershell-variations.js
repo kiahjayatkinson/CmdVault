@@ -23,6 +23,9 @@ window.VARY = {
 'nav-full-path': [
   ['C:\\Windows\\System32', 'Where most of the built-in Windows programs live.', {Path: r`C:\Windows\System32`}],
   ['C:\\Windows\\Temp', 'The shared temp folder. You may need admin to look inside.', {Path: r`C:\Windows\Temp`}]],
+'nav-top': [
+  ['\\', 'The very top of the drive.', {Path: '\\'}],
+  ['\\Windows', 'The main Windows folder.', {Path: r`\Windows`}]],
 'nav-home': [
   ['~\\Downloads', 'Straight to your downloads.', ['~', r`~\Downloads`]],
   ['$HOME', 'The same place, written the way scripts usually do it.', ['~', '$HOME']],
@@ -48,6 +51,10 @@ window.VARY = {
 'nav-make': [
   ['Several levels', 'Makes every folder in the path that is missing.', {Folder: r`Practice\2026\January`}],
   ['A new file', 'Makes an empty file instead of a folder.', [r`mkdir '{{Folder=Practice}}'`, r`New-Item -Path '{{File=notes.txt}}' -ItemType File`]]],
+'nav-mode': [
+  ['-Hidden', 'Only the hidden items.', ['-Force', '-Hidden']],
+  ['-ReadOnly', 'Only the read-only items.', ['-Force', '-ReadOnly']],
+  ['-System', 'Only the items Windows marks as its own.', ['-Force', '-System']]],
 'nav-jump': [
   ['Pop-Location', 'Takes you back to where you were.', [r`Push-Location '{{Folder=C:\Windows}}'`, 'Pop-Location']],
   ['cd -', 'Goes back to the last folder. This needs PowerShell 7.', [r`Push-Location '{{Folder=C:\Windows}}'`, 'cd -']]],

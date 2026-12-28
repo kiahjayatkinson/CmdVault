@@ -170,6 +170,7 @@ function rate(w, alt, e) {
   return best;
 }
 function find(q, pool, anyLang) {
+  if (/^(?=.*-)[ldarhs-]{5,6}$/.test(q.trim())) q = 'mode letters';      // someone pasted d----- or -a----
   const lit = q.trim().toLowerCase(), raw = norm(q).split(/[^a-z0-9.]+/).filter(Boolean);
   let lang = '', words = raw;
   if (anyLang) lang = '';
@@ -269,7 +270,19 @@ function draw() {
   if (fid && document.activeElement?.id !== fid) { const x = $(fid); if (x) { x.focus({preventScroll: true}); if (sel && sel[0] !== null) try { x.setSelectionRange(...sel); } catch {} } }
 }
 
+const nav0 = es => es.some(e => e.c === 'nav');
 const first0 = es => { const nav = es.filter(e => e.c === 'nav'); return nav.length ? nav.slice(0, 6) : es.filter(e => e.c === 'start'); };
+// Keys and symbols: open in Navigation, closed on Home, and shown when a search is about them
+const KEYWORDS = /\b(tab|tabs|tabbing|keyboard|shortcuts?|hotkeys?|auto-?complete|symbols?|dots?|tilde|dash)\b|^keys?$/i;
+function keysPanel(where) {
+  const lang = KEYS[st.lang] ? st.lang : 'PowerShell', k = KEYS[lang];
+  if (st.lang !== 'all' && !KEYS[st.lang]) return '';
+  const open = st.keys?.[where] ?? where !== 'home', rows = (l, tag) => `<dl>${l.map(([a, b]) => `<div><dt><${tag}>${esc(a)}</${tag}></dt><dd>${esc(b)}</dd></div>`).join('')}</dl>`;
+  return `<details class="keys" data-where="${where}"${open ? ' open' : ''}><summary id="keys-${where}">Keys and symbols that save you typing${st.lang === 'all' ? ' in PowerShell' : ''}</summary>
+    <div class="cols2"><section><h3>Keys</h3>${rows(k.keys, 'kbd')}</section><section><h3>Symbols in a path</h3>${rows(k.symbols, 'code')}
+    <p><b>Up is not the same as back.</b> <code>cd ..</code> goes to the folder above. <code>cd -</code> goes to the last folder you were in, wherever it was.</p></section>
+    <section class="wide"><h3>When Tab does nothing</h3><p>It means nothing matches where it is looking. Usually one of these:</p><ul>${k.stuck.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section></div></details>`;
+}
 function drawList(wide, mineLang, lib) {
   const shown = new Set(), out = [];
   const cards = es => es.filter(e => !shown.has(e.id) && shown.add(e.id)).map(e => card(e, st.open === e.id)).join('');
@@ -279,6 +292,7 @@ function drawList(wide, mineLang, lib) {
   if (st.q.trim()) {
     const r = find(st.q, wide), here = r.lang ? r.hits : r.hits.filter(e => inLang(e)), rest = r.hits.filter(e => !here.includes(e));
     count = `${r.hits.length === 1 ? '1 match' : r.hits.length + ' matches'}${r.lang ? ' in ' + r.lang : ''}${r.fixed ? `. Showing results for "${r.fixed}"` : ''}`;
+    if (KEYWORDS.test(st.q)) out.push(keysPanel('search'));
     add(rest.length && here.length ? 'In ' + st.lang : '', here);
     add(here.length ? 'In other languages' : `Nothing in ${st.lang}, but found in other languages`, rest);
     // Few direct matches: offer the rest of the topic
@@ -290,6 +304,7 @@ function drawList(wide, mineLang, lib) {
   } else if (!st.cat && !filtered) {
     const p = Practice.summary();
     out.push(`${INFO[st.lang] ? `<p class="intro">${INFO[st.lang]}</p>` : ''}<section class="strip"><div><h2>${esc(p.title)}</h2><p>${esc(p.text)}</p></div><button class="main-btn" data-practise>${esc(p.button)}</button></section>`);
+    if (nav0(mineLang)) out.push(keysPanel('home'));
     const up = mineLang.filter(e => mark(e.id).used).sort((a, b) => mark(b.id).used - mark(a.id).used);
     add('Favourites', mineLang.filter(e => mark(e.id).fav));
     add('Recently copied', up.filter(e => !mark(e.id).fav).slice(0, 3));
@@ -303,6 +318,7 @@ function drawList(wide, mineLang, lib) {
   } else {
     const pool = st.cat && st.cat !== 'all' ? mineLang.filter(e => e.c === st.cat) : mineLang;
     count = pool.length === 1 ? '1 command' : pool.length + ' commands';
+    if (st.cat === 'nav') out.push(keysPanel('nav'));
     for (const [i, t] of CATS) add(t, pool.filter(e => e.c === i));
     if (!pool.length) empty = st.cat === 'scripts' && !filtered ? ['No scripts saved yet', 'Keep your longer scripts here, or anything you wrote yourself.', 'Add a script'] : ['Nothing matches', 'Clear the filters to see more.', ''];
   }
@@ -410,6 +426,8 @@ $('list').addEventListener('input', ev => {
     el.querySelectorAll('[data-tpl]').forEach(x => { x.textContent = fill(e, x.dataset.tpl); });
   }
 });
+// Remember whether the keys panel was opened or closed
+$('list').addEventListener('click', ev => { const s = ev.target.closest('.keys summary'); if (s) { const d = s.parentElement; (st.keys ||= {})[d.dataset.where] = !d.open; } });
 $('cats').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { leavePractice(); st.q = ''; syncControls(); st.cat = b.dataset.cat; st.open = ''; draw(); } });
 $('langs').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; const was = !!st.prac; st.lang = b.dataset.lang; st.open = ''; if (st.cat !== 'scripts' && st.cat !== 'all' && !all().some(e => e.c === st.cat && inLang(e))) st.cat = ''; if (was) practise(); else draw(); $('lang-' + st.lang)?.scrollIntoView({block: 'nearest', inline: 'nearest'}); });
 $('list').addEventListener('submit', ev => { ev.preventDefault(); Practice.submit(); });
