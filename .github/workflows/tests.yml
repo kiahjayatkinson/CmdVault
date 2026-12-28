@@ -1,0 +1,20 @@
+name: Tests
+on:
+  push:
+  pull_request:
+
+# Read-only: this job can never change the repository
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Pinned to an exact commit, so a changed tag can't swap in other code
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - run: node --test
+      - run: python3 tests/run_examples.py
