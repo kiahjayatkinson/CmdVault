@@ -3,6 +3,57 @@
 // how is {Label: value} to change a fill-in box, [from, to] to change the command itself,
 // or another command's id when that swap already has its own entry.
 window.VARY = {
+// ---------- Navigation
+'nav-where': [
+  ['Get-Location', 'The full name. You will see this one in scripts.', ['pwd', 'Get-Location']],
+  ['.Path', 'Just the text of the path, for use inside a script.', ['pwd', '(Get-Location).Path']]],
+'nav-list': [
+  ['ls ..', 'Look in the folder above without moving there.', ['ls', 'ls ..']],
+  ['Another folder', 'Look somewhere else without moving there.', ['ls', r`ls '{{Folder=C:\Users\Public}}'`]],
+  ['-Directory', 'Only the folders you could move into.', ['ls', 'ls -Directory']],
+  ['-Name', 'Only the names, without dates and sizes.', ['ls', 'ls -Name']],
+  ['Hidden files', 'Include items Windows normally hides.', 'list-folder']],
+'nav-into': [
+  ['.\\Documents', 'Exactly the same place. The .\\ just says "starting from here".', {Folder: r`.\Documents`}],
+  ['Two levels', 'Go down more than one folder at once.', {Folder: r`Documents\Reports`}]],
+'nav-up': [
+  ['..\\..', 'Up two folders.', ['..', r`..\..`]],
+  ['..\\Downloads', 'Up one, then into a neighbouring folder.', ['..', r`..\{{Folder=Downloads}}`]],
+  ['\\', 'Straight to the top of this drive.', ['..', '\\']]],
+'nav-full-path': [
+  ['C:\\Windows\\System32', 'Where most of the built-in Windows programs live.', {Path: r`C:\Windows\System32`}],
+  ['C:\\Windows\\Temp', 'The shared temp folder. You may need admin to look inside.', {Path: r`C:\Windows\Temp`}]],
+'nav-home': [
+  ['~\\Downloads', 'Straight to your downloads.', ['~', r`~\Downloads`]],
+  ['$HOME', 'The same place, written the way scripts usually do it.', ['~', '$HOME']],
+  ['$env:TEMP', 'Your temp folder, where installers and malware both leave files.', ['~', '$env:TEMP']]],
+'nav-spaces': [
+  ['Program Files (x86)', 'Where older 32-bit programs are installed. Brackets need the quotes too.', {Path: 'C:\\Program Files (x86)'}],
+  ['Double quotes', 'Use these when the path has a variable in it. Single quotes would leave $HOME as plain text.', [r`'{{Path=C:\Program Files}}'`, r`"$HOME\{{Folder=My Files}}"`]]],
+'nav-slashes': [
+  ['Backslash', 'The normal Windows way.', ['C:/Users/Public', r`C:\Users\Public`]],
+  ['ipconfig /all', 'Here the slash marks an option, not a folder.', ['cd C:/Users/Public', 'ipconfig /all']]],
+'nav-drive': [
+  ['C:', 'Back to the main Windows drive.', {Drive: 'C:'}],
+  ['HKCU:', 'The registry works like a drive, so you can move around it the same way.', {Drive: 'HKCU:'}]],
+'nav-exists': [
+  ['-PathType Leaf', 'True only if it is a file.', [r`Public}}'`, r`Public}}' -PathType Leaf`]],
+  ['-PathType Container', 'True only if it is a folder.', [r`Public}}'`, r`Public}}' -PathType Container`]]],
+'nav-tree': [
+  ['No /F', 'Only the folders. Much shorter.', [' /F', '']],
+  ['/A', 'Uses plain characters, which look right when you save it to a text file.', ['/F', '/F /A']]],
+'nav-open': [
+  ['Another folder', 'Open somewhere else.', ['ii .', r`ii '{{Folder=C:\Users\Public}}'`]],
+  ['explorer', 'Does the same by starting File Explorer directly.', ['ii', 'explorer']]],
+'nav-make': [
+  ['Several levels', 'Makes every folder in the path that is missing.', {Folder: r`Practice\2026\January`}],
+  ['A new file', 'Makes an empty file instead of a folder.', [r`mkdir '{{Folder=Practice}}'`, r`New-Item -Path '{{File=notes.txt}}' -ItemType File`]]],
+'nav-jump': [
+  ['Pop-Location', 'Takes you back to where you were.', [r`Push-Location '{{Folder=C:\Windows}}'`, 'Pop-Location']],
+  ['cd -', 'Goes back to the last folder. This needs PowerShell 7.', [r`Push-Location '{{Folder=C:\Windows}}'`, 'cd -']]],
+'nav-run': [
+  ['Read it first', 'Shows what the script would do, without running it.', [r`.\{{Script=hello.ps1}}`, r`Get-Content .\{{Script=hello.ps1}}`]],
+  ['&', 'Needed when the path is in quotes. Without it, PowerShell just prints the path back.', [r`.\{{Script=hello.ps1}}`, r`& '{{Script path=C:\My Scripts\hello.ps1}}'`]]],
 // ---------- Start here
 'read-help': [
   ['-Full', 'Everything about the command: every option, with notes and examples.', ['-Examples', '-Full']],

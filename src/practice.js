@@ -10,7 +10,7 @@ window.makePractice = app => {
 
   // What is worth hiding in each language
   const KEY = {
-    PowerShell: /\b[A-Z][a-zA-Z]+-[A-Z]\w+|^netsh\b|^whoami\b|(?<=\s)-[A-Za-z]{2,}/g,
+    PowerShell: /\b[A-Z][a-zA-Z]+-[A-Z]\w+|^(?:netsh|whoami|cd|ls|mkdir|tree|ii)\b|(?<=\s)-[A-Za-z]{2,}/g,
     Linux: /(?<=^|\|\s|sudo\s)(?!sudo\b)[a-z][\w-]+|(?<=\s)-{1,2}[A-Za-z][\w-]*/g,
     KQL: /(?<=^|\| )[A-Za-z]+|\b(?:dcount|count|ago|bin|make_set|arg_max|has_any)\b/gm,
     SQL: /\b(?:SELECT|FROM|WHERE|GROUP BY|ORDER BY|HAVING|COUNT|DISTINCT|LIKE|LIMIT|JOIN|AND|CREATE TABLE|INSERT INTO)\b/g,
@@ -42,11 +42,13 @@ window.makePractice = app => {
   function begin(topic = '') { st.prac = {topic, i: 0, items: choose(topic).map(question)}; }
 
   // ---------- marking
-  const ALIAS = {gci: 'get-childitem', ls: 'get-childitem', dir: 'get-childitem', gc: 'get-content', cat: 'get-content', '?': 'where-object', where: 'where-object', '%': 'foreach-object', foreach: 'foreach-object', select: 'select-object', sort: 'sort-object', group: 'group-object', gm: 'get-member', gps: 'get-process', ps: 'get-process', gsv: 'get-service', gcm: 'get-command', sls: 'select-string', measure: 'measure-object', help: 'get-help', man: 'get-help'};
+  const ALIAS = {pwd: 'get-location', gl: 'get-location', cd: 'set-location', sl: 'set-location', chdir: 'set-location', md: 'mkdir', clear: 'cls', 'clear-host': 'cls', ii: 'invoke-item', pushd: 'push-location', popd: 'pop-location', gci: 'get-childitem', ls: 'get-childitem', dir: 'get-childitem', gc: 'get-content', cat: 'get-content', '?': 'where-object', where: 'where-object', '%': 'foreach-object', foreach: 'foreach-object', select: 'select-object', sort: 'sort-object', group: 'group-object', gm: 'get-member', gps: 'get-process', ps: 'get-process', gsv: 'get-service', gcm: 'get-command', sls: 'select-string', measure: 'measure-object', help: 'get-help', man: 'get-help'};
   function tidy(s, lang) {
     s = s.replace(/[\u2018\u2019\u201c\u201d"]/g, "'").replace(/[\u2013\u2014]/g, '-').replace(/\s+/g, ' ').replace(/ ?([|;,=(){}<>]) ?/g, '$1').trim().replace(/;$/, '');
     if (lang === 'PowerShell' || lang === 'SQL') s = s.toLowerCase();
-    if (lang === 'PowerShell') s = s.replace(/(^|\|)([?%]|[a-z]+)(?=[ |{]|$)/g, (m, a, w) => a + (Object.hasOwn(ALIAS, w) ? ALIAS[w] : w));
+    if (lang === 'PowerShell') s = s.replace(/^cd(?=[.\\~])/, 'cd ').replace(/(^|\|)([?%]|[a-z]+(?:-host)?)(?=[ |{]|$)/g, (m, a, w) => a + (Object.hasOwn(ALIAS, w) ? ALIAS[w] : w));
+    // Quotes are optional around a simple path, so both ways count as correct
+    if (/^(set-location|push-location|get-childitem|invoke-item|test-path|resolve-path|mkdir|tree|cd|ls|realpath)( |$)/.test(s) && !/[|{(]/.test(s)) s = s.replace(/'([^' $*]+)'/g, '$1');
     return s;
   }
   const same = (a, b, lang) => tidy(a, lang) === tidy(b, lang);

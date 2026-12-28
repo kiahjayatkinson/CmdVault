@@ -85,7 +85,7 @@ const command = e => fill(e, template(e), true);
 
 // Groups: comment, string, variable or number, option, command, symbol
 const PAINT = {
-  PowerShell: /(<#[\s\S]*?#>|#[^\n]*)|('(?:[^']|'')*'|"(?:[^"`]|`.)*")|(\$[\w:]+)|((?<![\w-])-[A-Za-z]\w*)|(\b[A-Z][a-zA-Z]*-[A-Z]\w+|^whoami|^netsh)|([|{}()@;=])/g,
+  PowerShell: /(<#[\s\S]*?#>|#[^\n]*)|('(?:[^']|'')*'|"(?:[^"`]|`.)*")|(\$[\w:]+)|((?<![\w-])-[A-Za-z]\w*)|(\b[A-Z][a-zA-Z]*-[A-Z]\w+|^(?:whoami|netsh|cd|ls|pwd|mkdir|tree|cls|ii|explorer|ipconfig)(?![\w-]))|([|{}()@;=])/g,
   Linux: /((?<=^|\s)#[^\n]*)|('[^']*'|"(?:[^"\\]|\\.)*")|(\$\w+)|((?<=\s)-{1,2}[A-Za-z][\w-]*)|((?<=^|\|\s|sudo\s)[a-z][\w-]*)|([|;>])/gm,
   KQL: /(\/\/[^\n]*)|("(?:[^"\\]|\\.)*")|(\b\d+[dhm]?\b)|(\b(?:ago|count|dcount|bin|max|min|make_set|arg_max|tostring)(?=\())|(^\w+|(?<=\| )\w+|\b(?:by|on|let|kind)\b)|([|=!~<>])/gm,
   SQL: /(--[^\n]*)|('(?:[^']|'')*')|(\b\d+\b)|(\b(?:COUNT|MIN|MAX|GROUP_CONCAT)(?=\())|(\b(?:SELECT|FROM|WHERE|GROUP|ORDER|BY|HAVING|AND|OR|IN|LIKE|LIMIT|AS|JOIN|ON|DISTINCT|DESC|ASC|CREATE|TABLE|INSERT|INTO|VALUES|TEXT|UPDATE|DELETE|SET)\b)|([;*=<>])/g,
@@ -140,7 +140,7 @@ const SAME = [['wifi', 'wireless', 'wlan', 'ssid'], ['login', 'logon', 'signin']
   ['startup', 'autorun', 'boot'], ['virus', 'antivirus', 'malware', 'threat'], ['fail', 'failed', 'failure', 'wrong'], ['big', 'large', 'largest'], ['new', 'recent', 'created'], ['ip', 'address'],
   ['connection', 'netstat', 'connected'], ['internet', 'online', 'web'], ['update', 'patch', 'upgrade'], ['country', 'location', 'travel'], ['decode', 'base64'], ['hash', 'checksum', 'fingerprint']];
 // A word that belongs to a whole topic also offers the rest of that category
-const TOPIC = {network: 'wifi wireless wlan internet network networking ip dns port connection router lan ethernet vpn online web tcp', users: 'user account group admin permission identity access',
+const TOPIC = {nav: 'navigate navigation navigating path paths cd directory directories slash slashes', network: 'wifi wireless wlan internet network networking ip dns port connection router lan ethernet vpn online web tcp', users: 'user account group admin permission identity access',
   events: 'log logs event audit eventlog', security: 'security antivirus firewall defender virus protection hardening encryption', investigate: 'investigate investigation forensic incident suspicious malware ioc evidence phishing hash',
   process: 'process service program running', files: 'file folder directory document', system: 'computer system hardware windows update disk', filter: 'csv excel filter sort export table count', start: 'help beginner learn basic basics start'};
 const LANGWORD = {powershell: 'PowerShell', ps: 'PowerShell', windows: 'PowerShell', linux: 'Linux', bash: 'Linux', kql: 'KQL', kusto: 'KQL', sentinel: 'KQL', python: 'Python', sql: 'SQL', sqlite: 'SQL'};
@@ -196,6 +196,9 @@ function find(q, pool, anyLang) {
     let score = 0, hit = 0;
     terms.forEach(([w, alt], i) => { const r = rate(w, alt, e); if (r) hit++; score += r * weight[i]; });
     if (lit.length > 3 && e.cmd.toLowerCase().includes(lit)) { score += 10; hit = terms.length; }
+    // An exact command comes first, then titles that share more of the words typed
+    const line = e.cmd.toLowerCase();
+    if (hit) score += (line === lit || line.startsWith(lit + ' ') ? 12 : 0) + raw.filter(w => w.length > 2 && idx(e)[0][0].includes(stem(w))).length * 1.5;
     return {e, score, hit};
   }).filter(x => x.hit);
   if (lang && !scored.some(x => x.hit >= Math.ceil(terms.length / 2))) return find(q, everything, true);
@@ -266,6 +269,7 @@ function draw() {
   if (fid && document.activeElement?.id !== fid) { const x = $(fid); if (x) { x.focus({preventScroll: true}); if (sel && sel[0] !== null) try { x.setSelectionRange(...sel); } catch {} } }
 }
 
+const first0 = es => { const nav = es.filter(e => e.c === 'nav'); return nav.length ? nav.slice(0, 6) : es.filter(e => e.c === 'start'); };
 function drawList(wide, mineLang, lib) {
   const shown = new Set(), out = [];
   const cards = es => es.filter(e => !shown.has(e.id) && shown.add(e.id)).map(e => card(e, st.open === e.id)).join('');
@@ -289,9 +293,11 @@ function drawList(wide, mineLang, lib) {
     const up = mineLang.filter(e => mark(e.id).used).sort((a, b) => mark(b.id).used - mark(a.id).used);
     add('Favourites', mineLang.filter(e => mark(e.id).fav));
     add('Recently copied', up.filter(e => !mark(e.id).fav).slice(0, 3));
-    if (st.open && !shown.has(st.open) && get(st.open)?.c !== 'start' && mineLang.includes(get(st.open))) add('Open now', [get(st.open)]);
-    const first = mineLang.filter(e => e.c === 'start');
-    if (first.length) add(st.lang === 'all' ? 'Start here' : 'New to ' + st.lang + '? Start here', st.lang === 'all' ? first.filter(e => e.lv === 1).slice(0, 6) : first);
+    if (st.open && !shown.has(st.open) && !(first0(mineLang).includes(get(st.open))) && mineLang.includes(get(st.open))) add('Open now', [get(st.open)]);
+    // Beginners start with moving around, where the language has it
+    const nav = mineLang.filter(e => e.c === 'nav'), first = first0(mineLang);
+    if (first.length) add(st.lang === 'all' ? 'Start here' : nav.length ? `New to ${st.lang}? Learn to move around first` : `New to ${st.lang}? Start here`, st.lang === 'all' ? first.slice(0, 6) : first,
+      nav.length ? '<p class="next"><button data-seecat="nav">All navigation commands</button><button data-seecat="start">Then go to Start here</button></p>' : '');
     if (mineLang.length) out.push(`<p class="more"><button data-seecat="all">See all ${mineLang.length} commands</button></p>`);
     else empty = ['Nothing here yet', 'Add your first command.', 'Add a command'];
   } else {
