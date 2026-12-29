@@ -78,6 +78,18 @@ window.VARY = {
   ['Get-ChildItem', 'Find the names for file dates and sizes, so you can sort and filter by them.', ['Get-Process', 'Get-ChildItem']],
   ['Get-LocalUser', 'See the account details you can check, such as LastLogon.', ['Get-Process', 'Get-LocalUser']],
   ['Methods', 'What the object can do rather than what it holds. This only lists them.', ['Properties', 'Methods']]],
+'variables': [
+  ['Single quotes', 'Shows why the type of quote matters. You get the word $name, not its value.', ['"Hello $name"', "'Hello $name'"]],
+  ['Store results', 'Keep the output of a command, then use it as often as you like.', [r`$name = '{{Value=Alex}}'; "Hello $name"`, '$services = Get-Service; $services.Count']],
+  ['A sum', 'Do maths inside text. $( ) works out what is in the brackets first.', [r`$name = '{{Value=Alex}}'; "Hello $name"`, r`$files = 12; "Total: $($files * 2)"`]]],
+'env-variables': [
+  ['COMPUTERNAME', 'The name of this computer.', {Setting: 'COMPUTERNAME'}],
+  ['TEMP', 'Your temp folder.', {Setting: 'TEMP'}],
+  ['PATH', 'The folders Windows searches when you type a program name. -split puts each on its own line.', ['{{Setting=USERNAME}}', "PATH -split ';'"]],
+  ['See them all', 'Lists every one.', ['$env:{{Setting=USERNAME}}', 'Get-ChildItem Env:']]],
+'current-item': [
+  ['On files', 'Shows each file\'s name in capitals. The dot picks out a property of the current item.', ['1..{{Count to=5}} | ForEach-Object { $_ * 2 }', r`Get-ChildItem -Path '{{Folder=C:\Windows}}' -File | ForEach-Object { $_.Name.ToUpper() }`]],
+  ['As a filter', 'Keeps only the numbers above 3.', ['ForEach-Object { $_ * 2 }', 'Where-Object { $_ -gt 3 }']]],
 'command-history': [
   ['Select-String', 'Search your whole history for a word instead of reading the end of it.', ['Get-Content -Path (Get-PSReadLineOption).HistorySavePath -Tail {{Lines=50}}', r`Select-String -Path (Get-PSReadLineOption).HistorySavePath -Pattern '{{Word=Get-}}'`]],
   ['Get-History', 'Only this session, with the time each command ran.', ['Get-Content -Path (Get-PSReadLineOption).HistorySavePath -Tail {{Lines=50}}', 'Get-History | Select-Object Id, StartExecutionTime, CommandLine']]],

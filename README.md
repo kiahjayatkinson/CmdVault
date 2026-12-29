@@ -1,6 +1,6 @@
 # CmdVault: a searchable command library that quizzes you
 
-A library of 201 commands across PowerShell, Linux, KQL, Python and SQL, built for
+A library of 205 commands across PowerShell, Linux, KQL, Python and SQL, built for
 learning the command line and for security work. Search in plain English, see what
 every part of a command does, then practise it until you can type it from memory.
 
@@ -87,7 +87,7 @@ A wrong answer shows what was missing and explains the command again.
 
 ## Good to know
 
-- **Contents:** 100 PowerShell commands, 55 Linux, 19 KQL, 14 Python and 13 SQL.
+- **Contents:** 103 PowerShell commands, 56 Linux, 19 KQL, 14 Python and 13 SQL.
 - **To run it:** download the repository and open `index.html`. There's nothing to install.
 - **Privacy:** notes and progress stay in your browser, and the page makes no outside requests.
 - **Testing:** the SQL and Python examples have been run. The rest pass a syntax check, but

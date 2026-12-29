@@ -1,4 +1,4 @@
-// Keys and path symbols shown with the Navigation commands
+// Keys and path symbols shown with the Navigation commands. Editing keys were tested in PowerShell 7 and bash.
 window.KEYS = {
   PowerShell: {
     keys: [
@@ -7,8 +7,14 @@ window.KEYS = {
       ['Ctrl + Space', 'Shows every match as a list. Pick one with the arrow keys and Enter.'],
       ['Up arrow', 'Brings back commands you typed earlier, so you can run or edit them.'],
       ['Ctrl + R', 'Searches your earlier commands. Start typing any part of one.'],
-      ['Esc', 'Clears the line you are typing.'],
       ['Ctrl + C', 'Stops a command that is running.']],
+    edit: [
+      ['Ctrl + Left', 'Jumps back one word. Ctrl + Right jumps forward.'],
+      ['Home', 'Goes to the start of the line. End goes to the end.'],
+      ['Ctrl + W', 'Deletes the word before the cursor. Ctrl + Backspace does the same.'],
+      ['Esc', 'Clears the whole line.'],
+      ['Ctrl + Y', 'Brings the line back after Esc. Hold it down until it is all there.'],
+      ['Ctrl + Z', 'Undoes your last edit. It does not undo Esc.']],
     symbols: [
       ['.', 'This folder.'],
       ['..', 'The folder above. ..\\.. goes up two.'],
@@ -24,9 +30,14 @@ window.KEYS = {
       ['Tab twice', 'Shows every match.'],
       ['Up arrow', 'Brings back commands you typed earlier, so you can run or edit them.'],
       ['Ctrl + R', 'Searches your earlier commands. Start typing any part of one.'],
-      ['Ctrl + U', 'Clears what you have typed before the cursor.'],
       ['Ctrl + L', 'Clears the screen.'],
       ['Ctrl + C', 'Stops a command that is running.']],
+    edit: [
+      ['Alt + B', 'Jumps back one word. Alt + F jumps forward.'],
+      ['Ctrl + A', 'Goes to the start of the line. Ctrl + E goes to the end.'],
+      ['Ctrl + W', 'Deletes the word before the cursor.'],
+      ['Ctrl + U', 'Clears everything before the cursor.'],
+      ['Ctrl + Y', 'Puts back what you just deleted.']],
     symbols: [
       ['.', 'This folder.'],
       ['..', 'The folder above. ../.. goes up two.'],

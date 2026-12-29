@@ -127,6 +127,7 @@ WHERE time < '{{Before date=2026-01-06}}';`,
 ].map(e => ({lang: 'SQL', ...e})));
 // The same job in different languages. Shown together inside a command.
 window.JOBS = [
+  ['variables', 'sh-variables'],
   ['nav-where', 'sh-nav-where'], ['nav-list', 'sh-nav-list'], ['nav-into', 'sh-nav-into'], ['nav-up', 'sh-nav-up'], ['nav-full-path', 'sh-nav-full'], ['nav-home', 'sh-nav-home'],
   ['nav-jump', 'sh-nav-back'], ['nav-spaces', 'sh-nav-spaces'], ['nav-slashes', 'sh-nav-top'], ['nav-exists', 'sh-nav-exists'], ['nav-resolve', 'sh-nav-resolve'], ['nav-make', 'sh-nav-make'], ['nav-clear', 'sh-nav-clear'], ['nav-run', 'sh-nav-run'],
   ['read-help', 'sh-manual', 'py-help'], ['find-command', 'sh-find-command'], ['see-properties', 'kql-columns'], ['command-history', 'sh-history'],

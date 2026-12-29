@@ -171,6 +171,8 @@ function rate(w, alt, e) {
 }
 function find(q, pool, anyLang) {
   if (/^(?=.*-)[ldarhs-]{5,6}$/.test(q.trim())) q = 'mode letters';      // someone pasted d----- or -a----
+  // Symbols on their own are hard to search for, so look for what they are called
+  q = {'$': 'dollar variable', '$_': 'dollar underscore', '|': 'pipe', '..': 'cd up', '~': 'home folder', '*': 'wildcard'}[q.trim()] || q;
   const lit = q.trim().toLowerCase(), raw = norm(q).split(/[^a-z0-9.]+/).filter(Boolean);
   let lang = '', words = raw;
   if (anyLang) lang = '';
@@ -273,15 +275,15 @@ function draw() {
 const nav0 = es => es.some(e => e.c === 'nav');
 const first0 = es => { const nav = es.filter(e => e.c === 'nav'); return nav.length ? nav.slice(0, 6) : es.filter(e => e.c === 'start'); };
 // Keys and symbols: open in Navigation, closed on Home, and shown when a search is about them
-const KEYWORDS = /\b(tab|tabs|tabbing|keyboard|shortcuts?|hotkeys?|auto-?complete|symbols?|dots?|tilde|dash)\b|^keys?$/i;
+const KEYWORDS = /\b(tab|tabs|tabbing|keyboard|shortcuts?|hotkeys?|auto-?complete|symbols?|dots?|tilde|dash|undo|redo|cursor|delete (?:a |one )?word|esc(?:ape)?)\b|^keys?$/i;
 function keysPanel(where) {
   const lang = KEYS[st.lang] ? st.lang : 'PowerShell', k = KEYS[lang];
   if (st.lang !== 'all' && !KEYS[st.lang]) return '';
   const open = st.keys?.[where] ?? where !== 'home', rows = (l, tag) => `<dl>${l.map(([a, b]) => `<div><dt><${tag}>${esc(a)}</${tag}></dt><dd>${esc(b)}</dd></div>`).join('')}</dl>`;
   return `<details class="keys" data-where="${where}"${open ? ' open' : ''}><summary id="keys-${where}">Keys and symbols that save you typing${st.lang === 'all' ? ' in PowerShell' : ''}</summary>
-    <div class="cols2"><section><h3>Keys</h3>${rows(k.keys, 'kbd')}</section><section><h3>Symbols in a path</h3>${rows(k.symbols, 'code')}
+    <div class="cols2"><section><h3>Finding and repeating</h3>${rows(k.keys, 'kbd')}</section><section><h3>Fixing what you typed</h3>${rows(k.edit, 'kbd')}</section><section><h3>Symbols in a path</h3>${rows(k.symbols, 'code')}
     <p><b>Up is not the same as back.</b> <code>cd ..</code> goes to the folder above. <code>cd -</code> goes to the last folder you were in, wherever it was.</p></section>
-    <section class="wide"><h3>When Tab does nothing</h3><p>It means nothing matches where it is looking. Usually one of these:</p><ul>${k.stuck.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section></div></details>`;
+    <section><h3>When Tab does nothing</h3><p>It means nothing matches where it is looking. Usually one of these:</p><ul>${k.stuck.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section></div></details>`;
 }
 function drawList(wide, mineLang, lib) {
   const shown = new Set(), out = [];
@@ -300,7 +302,7 @@ function drawList(wide, mineLang, lib) {
       const more = (r.lang ? wide.filter(e => langOf(e) === r.lang) : mineLang).filter(e => e.c === r.topic && !shown.has(e.id));
       add('More in ' + catName[r.topic], more.slice(0, 4), more.length > 4 ? `<p><button data-seecat="${r.topic}" data-seelang="${r.lang || st.lang}">See all ${esc(catName[r.topic])}</button></p>` : '');
     }
-    if (!out.length) empty = ['Nothing matches', 'Try one or two simple words, such as wifi, password or files. You can also clear the filters.', ''];
+    if (!out.length || !r.hits.length && !KEYWORDS.test(st.q)) empty = ['Nothing matches', 'Try one or two simple words, such as wifi, password or files. You can also clear the filters.', ''];
   } else if (!st.cat && !filtered) {
     const p = Practice.summary();
     out.push(`${INFO[st.lang] ? `<p class="intro">${INFO[st.lang]}</p>` : ''}<section class="strip"><div><h2>${esc(p.title)}</h2><p>${esc(p.text)}</p></div><button class="main-btn" data-practise>${esc(p.button)}</button></section>`);
