@@ -4,7 +4,8 @@ A library of 205 commands across PowerShell, Linux, KQL, Python and SQL, built f
 learning the command line and for security work. Search in plain English, see what
 every part of a command does, then practise it until you can type it from memory.
 
-It runs entirely in the browser, with no server, no account and no tracking.
+**[Try it live](https://kiahjayatkinson.github.io/CmdVault/)**. It runs entirely in your browser, with no account and no
+tracking.
 
 ![CmdVault home screen showing search, language tabs and beginner commands](docs/screenshots/home.png)
 
@@ -88,7 +89,8 @@ A wrong answer shows what was missing and explains the command again.
 ## Good to know
 
 - **Contents:** 103 PowerShell commands, 56 Linux, 19 KQL, 14 Python and 13 SQL.
-- **To run it:** download the repository and open `index.html`. There's nothing to install.
+- **To run it yourself:** download the repository and open `index.html`. There's nothing to
+  install.
 - **Privacy:** notes and progress stay in your browser, and the page makes no outside requests.
 - **Testing:** the SQL and Python examples have been run. The rest pass a syntax check, but
   many of the Windows, Linux and KQL commands still need a proper run. I'm correcting them
